@@ -38,6 +38,9 @@ class Quotation extends HiveObject {
   @HiveField(10)
   int validityDays;
 
+  @HiveField(11)
+  double totalGstAmount;
+
   Quotation({
     required this.id,
     required this.quotationNumber,
@@ -50,5 +53,6 @@ class Quotation extends HiveObject {
     required this.finalTotal,
     this.notes,
     this.validityDays = 7,
+    this.totalGstAmount = 0.0,
   });
 }

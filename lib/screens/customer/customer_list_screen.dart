@@ -4,6 +4,7 @@ import 'package:hive_flutter/hive_flutter.dart';
 import '../../models/customer.dart';
 import '../../services/storage_service.dart';
 import 'add_edit_customer_screen.dart';
+import 'customer_details_screen.dart';
 
 class CustomerListScreen extends StatefulWidget {
   const CustomerListScreen({super.key});
@@ -80,7 +81,7 @@ class _CustomerListScreenState extends State<CustomerListScreen> {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) => AddEditCustomerScreen(customer: customer),
+                            builder: (_) => CustomerDetailsScreen(customer: customer),
                           ),
                         );
                       },

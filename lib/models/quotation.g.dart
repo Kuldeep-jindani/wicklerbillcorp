@@ -28,13 +28,14 @@ class QuotationAdapter extends TypeAdapter<Quotation> {
       finalTotal: fields[8] as double,
       notes: fields[9] as String?,
       validityDays: fields[10] as int,
+      totalGstAmount: fields[11] as double,
     );
   }
 
   @override
   void write(BinaryWriter writer, Quotation obj) {
     writer
-      ..writeByte(11)
+      ..writeByte(12)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -56,7 +57,9 @@ class QuotationAdapter extends TypeAdapter<Quotation> {
       ..writeByte(9)
       ..write(obj.notes)
       ..writeByte(10)
-      ..write(obj.validityDays);
+      ..write(obj.validityDays)
+      ..writeByte(11)
+      ..write(obj.totalGstAmount);
   }
 
   @override

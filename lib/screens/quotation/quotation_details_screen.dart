@@ -5,6 +5,7 @@ import '../../models/quotation.dart';
 import '../../services/storage_service.dart';
 import '../../services/pdf_service.dart';
 import 'pdf_preview_screen.dart';
+import 'create_quotation_screen.dart';
 
 class QuotationDetailsScreen extends StatelessWidget {
   final Quotation quotation;
@@ -22,18 +23,73 @@ class QuotationDetailsScreen extends StatelessWidget {
       return;
     }
 
+    // Try to find the matching customer for more details on the PDF
+    final customers = storageService.customerBox.values.where((c) => c.shopName == quotation.customerName || c.shopName == quotation.customerShopName).toList();
+    final customer = customers.isNotEmpty ? customers.first : null;
+
     final pdfService = PdfService();
     // We pass a function to generate the PDF so PdfPreview can call it
     // Note: PdfPreview expects Future<Uint8List> Function(PdfPageFormat)
     // But our service generates independently of format for now (A4 hardcoded)
     
+    // Show Bottom Sheet to ask if GST should be included
+    showModalBottomSheet(
+      context: context,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+      builder: (BuildContext sheetContext) {
+        return SafeArea(
+          child: Wrap(
+            children: [
+              const Padding(
+                padding: EdgeInsets.all(16.0),
+                child: Text('PDF Options', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+              ),
+              ListTile(
+                leading: const Icon(Icons.receipt),
+                title: const Text('Generate with GST'),
+                subtitle: const Text('Show GST columns and totals'),
+                onTap: () {
+                  Navigator.pop(sheetContext); // Close sheet
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PdfPreviewScreen(
+                        quotationNumber: quotation.quotationNumber,
+                        buildPdf: () => pdfService.generateQuotationPdf(quotation, sellerProfile, customer: customer, includeGst: true),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.receipt_long),
+                title: const Text('Generate without GST'),
+                subtitle: const Text('Hide GST columns and totals'),
+                onTap: () {
+                  Navigator.pop(sheetContext); // Close sheet
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => PdfPreviewScreen(
+                        quotationNumber: quotation.quotationNumber,
+                        buildPdf: () => pdfService.generateQuotationPdf(quotation, sellerProfile, customer: customer, includeGst: false),
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+          ),
+        );
+      }
+    );
+  }
+
+  void _duplicateQuotation(BuildContext context) {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => PdfPreviewScreen(
-          quotationNumber: quotation.quotationNumber,
-          buildPdf: () => pdfService.generateQuotationPdf(quotation, sellerProfile),
-        ),
+        builder: (_) => CreateQuotationScreen(initialQuotation: quotation),
       ),
     );
   }
@@ -72,7 +128,13 @@ class QuotationDetailsScreen extends StatelessWidget {
         title: Text('Quotation ${quotation.quotationNumber}'),
         actions: [
           IconButton(
+            icon: const Icon(Icons.copy),
+            tooltip: 'Duplicate',
+            onPressed: () => _duplicateQuotation(context),
+          ),
+          IconButton(
             icon: const Icon(Icons.delete),
+            tooltip: 'Delete',
             onPressed: () => _deleteQuotation(context),
           ),
         ],

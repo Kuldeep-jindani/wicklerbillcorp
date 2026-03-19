@@ -23,6 +23,9 @@ class _SellerSetupScreenState extends State<SellerSetupScreen> {
   final _addressController = TextEditingController();
   final _mobileController = TextEditingController();
   final _emailController = TextEditingController();
+  final _gstinController = TextEditingController();
+  final _defaultGstController = TextEditingController();
+  final _taglineController = TextEditingController();
   final String _currencySymbol = '₹'; // Default to INR
   String? _logoPath;
   final ImagePicker _picker = ImagePicker();
@@ -43,6 +46,9 @@ class _SellerSetupScreenState extends State<SellerSetupScreen> {
           _addressController.text = profile.address;
           _mobileController.text = profile.mobileNumber;
           _emailController.text = profile.email ?? '';
+          _gstinController.text = profile.gstin ?? '';
+          _defaultGstController.text = profile.defaultGstPercentage?.toString() ?? '';
+          _taglineController.text = profile.tagline ?? '';
           _logoPath = profile.logoPath;
         });
       }
@@ -55,6 +61,9 @@ class _SellerSetupScreenState extends State<SellerSetupScreen> {
     _addressController.dispose();
     _mobileController.dispose();
     _emailController.dispose();
+    _gstinController.dispose();
+    _defaultGstController.dispose();
+    _taglineController.dispose();
     super.dispose();
   }
 
@@ -133,6 +142,9 @@ class _SellerSetupScreenState extends State<SellerSetupScreen> {
         address: _addressController.text.trim(),
         mobileNumber: _mobileController.text.trim(),
         email: _emailController.text.trim(),
+        gstin: _gstinController.text.trim(),
+        defaultGstPercentage: double.tryParse(_defaultGstController.text.trim()),
+        tagline: _taglineController.text.trim(),
         currencySymbol: _currencySymbol,
         logoPath: _logoPath,
       );
@@ -242,6 +254,32 @@ class _SellerSetupScreenState extends State<SellerSetupScreen> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _gstinController,
+                decoration: const InputDecoration(
+                  labelText: 'GSTIN (Optional)',
+                  prefixIcon: Icon(Icons.receipt_long),
+                ),
+                textCapitalization: TextCapitalization.characters,
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _defaultGstController,
+                decoration: const InputDecoration(
+                  labelText: 'Default GST % (Optional)',
+                  prefixIcon: Icon(Icons.percent),
+                ),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _taglineController,
+                decoration: const InputDecoration(
+                  labelText: 'Business Tagline (Optional)',
+                  prefixIcon: Icon(Icons.format_quote),
+                ),
               ),
               const SizedBox(height: 16),
               TextFormField(

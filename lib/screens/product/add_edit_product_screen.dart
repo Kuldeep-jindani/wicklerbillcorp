@@ -17,6 +17,10 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _priceController = TextEditingController();
+  final _gstController = TextEditingController();
+  final _hsnController = TextEditingController();
+  final _descController = TextEditingController();
+  final _unitController = TextEditingController();
 
   @override
   void initState() {
@@ -24,6 +28,10 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
     if (widget.product != null) {
       _nameController.text = widget.product!.name;
       _priceController.text = widget.product!.defaultUnitPrice.toString();
+      _gstController.text = widget.product!.gstPercentage?.toString() ?? '';
+      _hsnController.text = widget.product!.hsnSac ?? '';
+      _descController.text = widget.product!.description ?? '';
+      _unitController.text = widget.product!.unit ?? '';
     }
   }
 
@@ -31,6 +39,10 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
   void dispose() {
     _nameController.dispose();
     _priceController.dispose();
+    _gstController.dispose();
+    _hsnController.dispose();
+    _descController.dispose();
+    _unitController.dispose();
     super.dispose();
   }
 
@@ -42,6 +54,10 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
         id: widget.product?.id ?? const Uuid().v4(),
         name: _nameController.text.trim(),
         defaultUnitPrice: double.parse(_priceController.text.trim()),
+        gstPercentage: double.tryParse(_gstController.text.trim()),
+        hsnSac: _hsnController.text.trim(),
+        description: _descController.text.trim(),
+        unit: _unitController.text.trim(),
       );
 
       await storageService.saveProduct(product);
@@ -96,6 +112,49 @@ class _AddEditProductScreenState extends State<AddEditProductScreen> {
                   }
                   return null;
                 },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _gstController,
+                decoration: const InputDecoration(
+                  labelText: 'GST % (Optional, overrides default)',
+                  prefixIcon: Icon(Icons.percent),
+                ),
+                keyboardType: const TextInputType.numberWithOptions(decimal: true),
+                validator: (value) {
+                  if (value != null && value.isNotEmpty) {
+                     if (double.tryParse(value) == null) {
+                        return 'Enter a valid percentage';
+                     }
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _hsnController,
+                decoration: const InputDecoration(
+                  labelText: 'HSN/SAC Code (Optional)',
+                  prefixIcon: Icon(Icons.tag),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _unitController,
+                decoration: const InputDecoration(
+                  labelText: 'Unit (Optional)',
+                  hintText: 'e.g., pcs, box, kg',
+                  prefixIcon: Icon(Icons.fitness_center),
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                controller: _descController,
+                decoration: const InputDecoration(
+                  labelText: 'Product Description (Optional)',
+                  prefixIcon: Icon(Icons.description),
+                ),
+                maxLines: 2,
               ),
               const SizedBox(height: 32),
               SizedBox(

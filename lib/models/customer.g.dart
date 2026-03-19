@@ -22,13 +22,19 @@ class CustomerAdapter extends TypeAdapter<Customer> {
       contactPerson: fields[2] as String,
       mobileNumber: fields[3] as String,
       address: fields[4] as String,
+      gstin: fields[5] as String?,
+      email: fields[6] as String?,
+      notes: fields[7] as String?,
+      country: fields[8] as String?,
+      state: fields[9] as String?,
+      city: fields[10] as String?,
     );
   }
 
   @override
   void write(BinaryWriter writer, Customer obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(11)
       ..writeByte(0)
       ..write(obj.id)
       ..writeByte(1)
@@ -38,7 +44,19 @@ class CustomerAdapter extends TypeAdapter<Customer> {
       ..writeByte(3)
       ..write(obj.mobileNumber)
       ..writeByte(4)
-      ..write(obj.address);
+      ..write(obj.address)
+      ..writeByte(5)
+      ..write(obj.gstin)
+      ..writeByte(6)
+      ..write(obj.email)
+      ..writeByte(7)
+      ..write(obj.notes)
+      ..writeByte(8)
+      ..write(obj.country)
+      ..writeByte(9)
+      ..write(obj.state)
+      ..writeByte(10)
+      ..write(obj.city);
   }
 
   @override

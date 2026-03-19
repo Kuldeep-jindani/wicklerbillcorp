@@ -11,7 +11,9 @@ import 'select_customer_dialog.dart';
 import 'add_product_dialog.dart';
 
 class CreateQuotationScreen extends StatefulWidget {
-  const CreateQuotationScreen({super.key});
+  final Quotation? initialQuotation;
+
+  const CreateQuotationScreen({super.key, this.initialQuotation});
 
   @override
   State<CreateQuotationScreen> createState() => _CreateQuotationScreenState();
@@ -19,12 +21,42 @@ class CreateQuotationScreen extends StatefulWidget {
 
 class _CreateQuotationScreenState extends State<CreateQuotationScreen> {
   Customer? _selectedCustomer;
-  final List<QuotationItem> _items = [];
-  DateTime _quotationDate = DateTime.now();
+  late List<QuotationItem> _items;
+  late DateTime _quotationDate;
   final TextEditingController _notesController = TextEditingController();
-  int _validityDays = 7;
-  double _discountAmount = 0;
-  bool _isDiscountPercentage = false;
+  late int _validityDays;
+  late double _discountAmount;
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialQuotation != null) {
+      _items = List.from(widget.initialQuotation!.items);
+      _quotationDate = DateTime.now(); // Usually duplication means a new date
+      _notesController.text = widget.initialQuotation!.notes ?? '';
+      _validityDays = widget.initialQuotation!.validityDays;
+      _discountAmount = widget.initialQuotation!.discountAmount;
+      
+      // Fetch the actual customer from the box using the name
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        final storage = Provider.of<StorageService>(context, listen: false);
+        final customers = storage.customerBox.values.where(
+          (c) => c.shopName == widget.initialQuotation!.customerName || 
+                 c.shopName == widget.initialQuotation!.customerShopName
+        ).toList();
+        if (customers.isNotEmpty) {
+          setState(() {
+             _selectedCustomer = customers.first;
+          });
+        }
+      });
+    } else {
+      _items = [];
+      _quotationDate = DateTime.now();
+      _validityDays = 7;
+      _discountAmount = 0;
+    }
+  }
 
   void _selectCustomer() async {
     final customer = await showDialog<Customer>(
@@ -58,11 +90,21 @@ class _CreateQuotationScreenState extends State<CreateQuotationScreen> {
     });
   }
 
-  double get _subTotal => _items.fold(0, (sum, item) => sum + item.lineTotal);
+  void _onReorder(int oldIndex, int newIndex) {
+    setState(() {
+      if (newIndex > oldIndex) {
+        newIndex -= 1;
+      }
+      final item = _items.removeAt(oldIndex);
+      _items.insert(newIndex, item);
+    });
+  }
+
+  double get _subTotal => _items.fold(0, (sum, item) => sum + (item.unitPrice * item.quantity));
+  double get _totalGst => _items.fold(0, (sum, item) => sum + item.gstAmount);
 
   double get _finalTotal {
-    // For simplicity in this version, discount is flat amount or logic can be extended
-    return _subTotal - _discountAmount; 
+    return _subTotal + _totalGst - _discountAmount; 
   }
 
   void _saveQuotation() async {
@@ -93,6 +135,7 @@ class _CreateQuotationScreenState extends State<CreateQuotationScreen> {
       items: _items,
       subTotal: _subTotal,
       discountAmount: _discountAmount,
+      totalGstAmount: _totalGst,
       finalTotal: _finalTotal,
       notes: _notesController.text.trim(),
       validityDays: _validityDays,
@@ -192,17 +235,29 @@ class _CreateQuotationScreenState extends State<CreateQuotationScreen> {
                 ),
               ],
             ),
-            ListView.builder(
+            ReorderableListView.builder(
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: _items.length,
+              onReorder: _onReorder,
               itemBuilder: (context, index) {
                 final item = _items[index];
                 return Card(
+                  key: ValueKey('${item.productId}_$index'),
                   margin: const EdgeInsets.only(bottom: 8),
                   child: ListTile(
+                    leading: const Icon(Icons.drag_handle),
                     title: Text(item.productName),
-                    subtitle: Text('${item.quantity} x ₹${item.unitPrice.toStringAsFixed(2)}'),
+                    subtitle: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        if (item.description != null && item.description!.isNotEmpty) ...[
+                          Text(item.description!, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                          const SizedBox(height: 2),
+                        ],
+                        Text('${item.quantity}${item.unit != null ? ' ${item.unit}' : ''} x ₹${item.unitPrice.toStringAsFixed(2)}' + (item.gstPercentage > 0 ? ' (+ ₹${item.gstAmount.toStringAsFixed(2)} GST)' : '')),
+                      ],
+                    ),
                     trailing: Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -224,6 +279,11 @@ class _CreateQuotationScreenState extends State<CreateQuotationScreen> {
 
             // Summary Section
             _buildSummaryRow('Subtotal', _subTotal),
+            if (_totalGst > 0)
+              Padding(
+                padding: const EdgeInsets.only(top: 8.0),
+                child: _buildSummaryRow('Total GST', _totalGst),
+              ),
             const SizedBox(height: 8),
              // Discount could be a dialog or generic input, simplified here
             Row(

@@ -18,6 +18,7 @@ class _AddProductDialogState extends State<AddProductDialog> {
   final TextEditingController _quantityController =
       TextEditingController(text: '1');
   final TextEditingController _priceController = TextEditingController();
+  final TextEditingController _gstController = TextEditingController();
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
 
@@ -25,6 +26,7 @@ class _AddProductDialogState extends State<AddProductDialog> {
   void dispose() {
     _quantityController.dispose();
     _priceController.dispose();
+    _gstController.dispose();
     _searchController.dispose();
     super.dispose();
   }
@@ -33,6 +35,11 @@ class _AddProductDialogState extends State<AddProductDialog> {
     setState(() {
       _selectedProduct = product;
       _priceController.text = product.defaultUnitPrice.toString();
+      
+      final storageService = Provider.of<StorageService>(context, listen: false);
+      final sellerProfile = storageService.getSellerProfile();
+      final gst = product.gstPercentage ?? sellerProfile?.defaultGstPercentage ?? 0.0;
+      _gstController.text = gst.toString();
     });
   }
 
@@ -40,12 +47,17 @@ class _AddProductDialogState extends State<AddProductDialog> {
     if (_selectedProduct != null) {
       final quantity = int.tryParse(_quantityController.text) ?? 1;
       final price = double.tryParse(_priceController.text) ?? 0.0;
+      final gst = double.tryParse(_gstController.text) ?? 0.0;
 
       final item = QuotationItem(
         productId: _selectedProduct!.id,
         productName: _selectedProduct!.name,
         unitPrice: price,
         quantity: quantity,
+        gstPercentage: gst,
+        hsnSac: _selectedProduct!.hsnSac,
+        description: _selectedProduct!.description,
+        unit: _selectedProduct!.unit,
       );
       Navigator.pop(context, item);
     }
@@ -65,6 +77,12 @@ class _AddProductDialogState extends State<AddProductDialog> {
               controller: _priceController,
               decoration: const InputDecoration(labelText: 'Unit Price'),
               keyboardType: TextInputType.number,
+            ),
+            const SizedBox(height: 16),
+            TextField(
+              controller: _gstController,
+              decoration: const InputDecoration(labelText: 'GST %'),
+              keyboardType: const TextInputType.numberWithOptions(decimal: true),
             ),
             const SizedBox(height: 16),
             TextField(

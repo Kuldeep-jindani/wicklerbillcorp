@@ -5,6 +5,7 @@ import 'package:intl/intl.dart';
 import '../../models/quotation.dart';
 import '../../services/storage_service.dart';
 import 'quotation_details_screen.dart';
+import 'create_quotation_screen.dart';
 
 class AllQuotationsScreen extends StatefulWidget {
   const AllQuotationsScreen({super.key});
@@ -163,12 +164,31 @@ class _AllQuotationsScreenState extends State<AllQuotationsScreen> {
                         subtitle: Text(
                           '#${quotation.quotationNumber} • ${DateFormat('MMM dd, yyyy').format(quotation.date)}',
                         ),
-                        trailing: Text(
-                          '₹${quotation.finalTotal.toStringAsFixed(2)}',
-                          style: const TextStyle(
-                            fontWeight: FontWeight.bold,
-                            fontSize: 16,
-                          ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(
+                              '₹${quotation.finalTotal.toStringAsFixed(2)}',
+                              style: const TextStyle(
+                                fontWeight: FontWeight.bold,
+                                fontSize: 16,
+                              ),
+                            ),
+                            IconButton(
+                              icon: const Icon(Icons.copy, color: Colors.blue),
+                              tooltip: 'Duplicate',
+                              constraints: const BoxConstraints(),
+                              padding: const EdgeInsets.only(left: 8),
+                              onPressed: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (_) => CreateQuotationScreen(initialQuotation: quotation),
+                                  ),
+                                );
+                              },
+                            ),
+                          ]
                         ),
                         onTap: () {
                           Navigator.push(

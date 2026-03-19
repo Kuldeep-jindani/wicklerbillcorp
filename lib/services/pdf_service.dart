@@ -6,9 +6,10 @@ import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../models/quotation.dart';
 import '../models/seller_profile.dart';
+import '../models/customer.dart';
 
 class PdfService {
-  Future<Uint8List> generateQuotationPdf(Quotation quotation, SellerProfile sellerProfile) async {
+  Future<Uint8List> generateQuotationPdf(Quotation quotation, SellerProfile sellerProfile, {Customer? customer, bool includeGst = true}) async {
     final pdf = pw.Document();
 
     // Use standard fonts for offline capability
@@ -50,11 +51,11 @@ class PdfService {
             children: [
               _buildHeader(quotation, sellerProfile, logoImage),
               pw.SizedBox(height: 20),
-              _buildCustomerInfo(quotation),
+              _buildCustomerInfo(quotation, customer),
               pw.SizedBox(height: 20),
-              _buildItemsTable(quotation),
+              _buildItemsTable(quotation, includeGst: includeGst),
               pw.SizedBox(height: 20),
-              _buildTotals(quotation, sellerProfile.currencySymbol),
+              _buildTotals(quotation, sellerProfile.currencySymbol, includeGst: includeGst),
               pw.Spacer(),
               _buildFooter(quotation, sellerProfile),
             ],
@@ -84,9 +85,12 @@ class PdfService {
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
                 pw.Text(seller.businessName, style: pw.TextStyle(fontSize: 20, fontWeight: pw.FontWeight.bold)),
+                if (seller.tagline != null && seller.tagline!.isNotEmpty)
+                  pw.Text(seller.tagline!, style: pw.TextStyle(fontSize: 12, fontStyle: pw.FontStyle.italic, color: PdfColors.grey700)),
                 pw.Text(seller.address),
                 pw.Text(seller.mobileNumber),
-                if (seller.email != null) pw.Text(seller.email!),
+                if (seller.email != null && seller.email!.isNotEmpty) pw.Text(seller.email!),
+                if (seller.gstin != null && seller.gstin!.isNotEmpty) pw.Text('GSTIN: ${seller.gstin!}'),
               ],
             ),
           ],
@@ -103,7 +107,7 @@ class PdfService {
     );
   }
 
-  pw.Widget _buildCustomerInfo(Quotation quotation) {
+  pw.Widget _buildCustomerInfo(Quotation quotation, Customer? customer) {
     return pw.Container(
       decoration: pw.BoxDecoration(
         border: pw.Border.all(color: PdfColors.grey300),
@@ -116,37 +120,93 @@ class PdfService {
         children: [
           pw.Text('To:', style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
           pw.Text(quotation.customerShopName, style: pw.TextStyle(fontSize: 14, fontWeight: pw.FontWeight.bold)),
-          pw.Text(quotation.customerName),
-          // Address would be here if available in flattened model or fetched
+          pw.Text('Contact: ${quotation.customerName}'),
+          if (customer != null) ...[
+            pw.SizedBox(height: 4),
+            if (customer.address.isNotEmpty) pw.Text(customer.address),
+            if (customer.city != null && customer.city!.isNotEmpty) pw.Text('${customer.city!}${customer.state != null ? ', ${customer.state!}' : ''}'),
+            if (customer.country != null && customer.country!.isNotEmpty) pw.Text(customer.country!),
+            pw.SizedBox(height: 4),
+            if (customer.mobileNumber.isNotEmpty) pw.Text('Phone: ${customer.mobileNumber}'),
+            if (customer.email != null && customer.email!.isNotEmpty) pw.Text('Email: ${customer.email!}'),
+            if (customer.gstin != null && customer.gstin!.isNotEmpty) pw.Text('GSTIN: ${customer.gstin!}'),
+          ],
         ],
       ),
     );
   }
 
-  pw.Widget _buildItemsTable(Quotation quotation) {
+  pw.Widget _buildItemsTable(Quotation quotation, {required bool includeGst}) {
+    // Dynamically build headers and data based on includeGst
+    final headers = ['Item', 'HSN/SAC', 'Qty', 'Unit Price'];
+    if (includeGst) {
+      headers.addAll(['GST %', 'GST Amt']);
+    }
+    headers.add('Total');
+
+    final data = quotation.items.map((item) {
+      // Build complex Item column with optional description
+      final itemBlock = pw.Column(
+        crossAxisAlignment: pw.CrossAxisAlignment.start,
+        children: [
+          pw.Text(item.productName, style: pw.TextStyle(fontWeight: pw.FontWeight.bold)),
+          if (item.description != null && item.description!.isNotEmpty)
+            pw.Text(item.description!, style: const pw.TextStyle(fontSize: 8, color: PdfColors.grey700)),
+        ]
+      );
+
+      final qtyBlock = '${item.quantity}${item.unit != null && item.unit!.isNotEmpty ? ' ${item.unit}' : ''}';
+      
+      final row = [
+        itemBlock,
+        item.hsnSac ?? '-',
+        qtyBlock,
+        item.unitPrice.toStringAsFixed(2),
+      ];
+
+      if (includeGst) {
+        row.addAll([
+          '${item.gstPercentage.toStringAsFixed(1)}%',
+          item.gstAmount.toStringAsFixed(2),
+        ]);
+      }
+      
+      final dynamic lineTotal = includeGst ? item.lineTotal : (item.unitPrice * item.quantity);
+      row.add(lineTotal.toStringAsFixed(2));
+
+      return row;
+    }).toList();
+
+    // Define alignments dynamically
+    final cellAlignments = <int, pw.Alignment>{
+      0: pw.Alignment.centerLeft,
+      1: pw.Alignment.centerLeft,
+      2: pw.Alignment.centerRight,
+      3: pw.Alignment.centerRight,
+    };
+    
+    int indexCounter = 4;
+    if (includeGst) {
+      cellAlignments[indexCounter++] = pw.Alignment.centerRight;
+      cellAlignments[indexCounter++] = pw.Alignment.centerRight;
+    }
+    cellAlignments[indexCounter] = pw.Alignment.centerRight;
+
     return pw.TableHelper.fromTextArray(
-      headers: ['Item', 'Qty', 'Unit Price', 'Total'],
-      data: quotation.items.map((item) {
-        return [
-          item.productName,
-          item.quantity.toString(),
-          item.unitPrice.toStringAsFixed(2),
-          item.lineTotal.toStringAsFixed(2),
-        ];
-      }).toList(),
+      headers: headers,
+      data: data,
       headerStyle: pw.TextStyle(fontWeight: pw.FontWeight.bold, color: PdfColors.white),
       headerDecoration: const pw.BoxDecoration(color: PdfColors.blue700),
       rowDecoration: const pw.BoxDecoration(border: pw.Border(bottom: pw.BorderSide(color: PdfColors.grey300))),
       cellAlignment: pw.Alignment.centerLeft,
-      cellAlignments: {
-        1: pw.Alignment.centerRight,
-        2: pw.Alignment.centerRight,
-        3: pw.Alignment.centerRight,
-      },
+      cellAlignments: cellAlignments,
     );
   }
 
-  pw.Widget _buildTotals(Quotation quotation, String currency) {
+  pw.Widget _buildTotals(Quotation quotation, String currency, {required bool includeGst}) {
+    final subTotal = includeGst ? quotation.subTotal : quotation.items.fold(0.0, (sum, item) => sum + (item.unitPrice * item.quantity));
+    final finalTotal = includeGst ? quotation.finalTotal : (subTotal - quotation.discountAmount);
+
     return pw.Row(
       mainAxisAlignment: pw.MainAxisAlignment.end,
       children: [
@@ -154,11 +214,13 @@ class PdfService {
           width: 200,
           child: pw.Column(
             children: [
-              _buildTotalRow('Subtotal', quotation.subTotal, currency),
+              _buildTotalRow('Subtotal', subTotal, currency),
+              if (includeGst && quotation.totalGstAmount > 0)
+                _buildTotalRow('Total GST', quotation.totalGstAmount, currency),
               if (quotation.discountAmount > 0)
                 _buildTotalRow('Discount', -quotation.discountAmount, currency),
               pw.Divider(),
-              _buildTotalRow('Total', quotation.finalTotal, currency, isBold: true),
+              _buildTotalRow('Total', finalTotal, currency, isBold: true),
             ],
           ),
         ),

@@ -21,13 +21,19 @@ class QuotationItemAdapter extends TypeAdapter<QuotationItem> {
       productName: fields[1] as String,
       unitPrice: fields[2] as double,
       quantity: fields[3] as int,
-    )..lineTotal = fields[4] as double;
+      gstPercentage: fields[5] as double,
+      hsnSac: fields[7] as String?,
+      description: fields[8] as String?,
+      unit: fields[9] as String?,
+    )
+      ..lineTotal = fields[4] as double
+      ..gstAmount = fields[6] as double;
   }
 
   @override
   void write(BinaryWriter writer, QuotationItem obj) {
     writer
-      ..writeByte(5)
+      ..writeByte(10)
       ..writeByte(0)
       ..write(obj.productId)
       ..writeByte(1)
@@ -37,7 +43,17 @@ class QuotationItemAdapter extends TypeAdapter<QuotationItem> {
       ..writeByte(3)
       ..write(obj.quantity)
       ..writeByte(4)
-      ..write(obj.lineTotal);
+      ..write(obj.lineTotal)
+      ..writeByte(5)
+      ..write(obj.gstPercentage)
+      ..writeByte(6)
+      ..write(obj.gstAmount)
+      ..writeByte(7)
+      ..write(obj.hsnSac)
+      ..writeByte(8)
+      ..write(obj.description)
+      ..writeByte(9)
+      ..write(obj.unit);
   }
 
   @override

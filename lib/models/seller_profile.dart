@@ -22,6 +22,15 @@ class SellerProfile extends HiveObject {
   @HiveField(5)
   String currencySymbol;
 
+  @HiveField(6)
+  String? gstin;
+
+  @HiveField(7)
+  double? defaultGstPercentage;
+
+  @HiveField(8)
+  String? tagline;
+
   SellerProfile({
     required this.businessName,
     required this.address,
@@ -29,5 +38,8 @@ class SellerProfile extends HiveObject {
     this.email,
     this.logoPath,
     this.currencySymbol = '₹',
+    this.gstin,
+    this.defaultGstPercentage,
+    this.tagline,
   });
 }
